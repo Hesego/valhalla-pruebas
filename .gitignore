@@ -1,0 +1,6 @@
+# Datos del motor (mapa y tiles): se generan en el volumen, nunca van al repositorio
+valhalla-data/
+*.osm.pbf
+
+# Variables locales con credenciales
+.env
