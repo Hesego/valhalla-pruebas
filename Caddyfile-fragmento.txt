@@ -1,0 +1,23 @@
+# Fragmento de proxy para publicar el motor de rutas.
+# Sustituya el host, el usuario y el hash por los de ustedes.
+# El hash se genera con: caddy hash-password --plaintext 'LA-CLAVE'
+# Nunca deje la clave en texto plano ni en el repositorio.
+
+rutas.su-dominio.com {
+	# Solo los tres puntos que consume HesOne. El resto de la API no se expone.
+	@permitido path /status /route /sources_to_targets
+
+	handle @permitido {
+		basic_auth {
+			usuario $2a$14$REEMPLACE-ESTE-HASH
+		}
+		request_body {
+			max_size 20MB
+		}
+		reverse_proxy 127.0.0.1:8002
+	}
+
+	handle {
+		respond "Not found" 404
+	}
+}

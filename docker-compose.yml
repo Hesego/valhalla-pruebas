@@ -1,0 +1,23 @@
+# Compose del servidor de rutas, tal como corre hoy.
+# Ajustes respecto al original: la etiqueta de la imagen queda fija (3.5.1) en vez de latest.
+# El resto son los mismos valores con los que se construyó el mapa de Colombia.
+
+services:
+  valhalla:
+    image: ghcr.io/gis-ops/docker-valhalla/valhalla:3.5.1
+    container_name: valhalla
+    restart: unless-stopped
+    environment:
+      tile_urls: https://download.geofabrik.de/south-america/colombia-latest.osm.pbf
+      server_threads: 2
+      force_rebuild: "False"
+      build_elevation: "False"
+      build_admins: "True"
+      build_time_zones: "True"
+      serve_tiles: "True"
+      use_tiles_ignore_pbf: "False"
+    volumes:
+      - ./valhalla-data:/custom_files
+    ports:
+      # Solo en la máquina: al exterior se publica por el proxy, con autenticación.
+      - "127.0.0.1:8002:8002"
