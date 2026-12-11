@@ -74,6 +74,8 @@ Tomadas del stack `facturacion`, que ya funciona:
 |---|---|
 | `docker-compose.yml` | Stack de Swarm para Portainer (el que se despliega) |
 | `README.md` | Despliegue, variables, verificación y actualización del mapa |
+| `Dockerfile` | Imagen propia: capa delgada sobre `ghcr.io/gis-ops/docker-valhalla/valhalla:3.5.1` |
+| `.github/workflows/docker-publish.yml` | Publica `${DOCKERHUB_NAMESPACE}/valhalla` (`3.5.1`, `latest`, `sha-…`) |
 | `scripts/verificar.sh` | Prueba `/status` y una matriz 2×2 en Cali |
 | `docs/montar.md` | Guía original del proveedor (Compose + Caddy) |
 | `docs/docker-compose.original.yml` | Compose original del proveedor (no apto para Swarm) |
@@ -84,7 +86,7 @@ Tomadas del stack `facturacion`, que ya funciona:
 ## Stack (`docker-compose.yml`)
 
 El contenido de `docker-compose.yml` es el acordado: no cambiarlo salvo que el usuario lo pida.
-Puntos clave: servicio `rutas-valhalla`, imagen `${VALHALLA_IMAGE:-ghcr.io/valhalla/valhalla-scripted:3.5.1}`,
+Puntos clave: servicio `rutas-valhalla`, imagen `${VALHALLA_IMAGE:-ghcr.io/gis-ops/docker-valhalla/valhalla:3.5.1}`,
 volumen `rutas_valhalla_data` en `/custom_files`, límites 2 CPU / 3072M, router de Traefik
 restringido a `Host(rutas.devops.hesegoingenieria.com)` y a las tres rutas, con el middleware
 `rutas-valhalla-auth` (basicauth desde `${VALHALLA_BASIC_AUTH}`).
@@ -95,7 +97,8 @@ restringido a `Host(rutas.devops.hesegoingenieria.com)` y a las tres rutas, con 
   `docker run --rm httpd:2.4-alpine htpasswd -nbB hesone 'LA-CLAVE'`.
   Se pega **tal cual, sin duplicar los `$`**: como viene de una variable, no se vuelve a
   interpretar. Si alguna vez se escribe directo en el YAML, ahí sí cada `$` va como `$$`.
-- `VALHALLA_IMAGE` (opcional): por defecto, la imagen oficial.
+- `VALHALLA_IMAGE` (opcional): la imagen propia `<namespace>/valhalla:3.5.1`; por defecto, la
+  del proveedor (gis-ops).
 - `VALHALLA_FORCE_REBUILD` (opcional): `True` solo para reconstruir el mapa, y luego volver
   a `False`.
 
@@ -106,8 +109,8 @@ restringido a `Host(rutas.devops.hesegoingenieria.com)` y a las tres rutas, con 
        file_hashes.txt, docker-compose.original.yml) y `scripts/verificar.sh`.
 3. [x] Reemplazar `docker-compose.yml` por el stack acordado.
 4. [x] Escribir `README.md` en español.
-5. [ ] (Opcional) Imagen propia en Docker Hub: un `Dockerfile` delgado
-       (`FROM ghcr.io/valhalla/valhalla-scripted:3.5.1` + labels + ENV por defecto) y
+5. [x] Imagen propia en Docker Hub: un `Dockerfile` delgado
+       (`FROM ghcr.io/gis-ops/docker-valhalla/valhalla:3.5.1` + labels + ENV por defecto) y
        `.github/workflows/docker-publish.yml` con secrets `DOCKERHUB_USERNAME` y
        `DOCKERHUB_TOKEN`, publicando `${DOCKERHUB_NAMESPACE}/valhalla:3.5.1`.
        Mismo patrón que el workflow de facturación.
@@ -118,10 +121,11 @@ restringido a `Host(rutas.devops.hesegoingenieria.com)` y a las tres rutas, con 
 - `docker node ls`: confirmar que es un solo nodo manager (o en cuál quedará el volumen).
 - `free -h` y `df -h`: unos 3 GB de RAM libres para construir el mapa y unos 3 GB de disco.
 - Que el DNS de `rutas.devops.hesegoingenieria.com` resuelva a la VM (¿hay comodín `*.devops`?).
-- Que exista la etiqueta `3.5.1` en `ghcr.io/valhalla/valhalla-scripted`. Si no existe, usar
+- Comprobado el 11-dic-2026: `ghcr.io/valhalla/valhalla-scripted` **no tiene** la etiqueta
+  `3.5.1` (publica desde la 3.6.0 hasta la 3.9.3). Por eso la base es
   `ghcr.io/gis-ops/docker-valhalla/valhalla:3.5.1`, la que usaba el proveedor.
   Contexto: el repo gis-ops/docker-valhalla se archivó y su código pasó al repo oficial de
-  Valhalla.
+  Valhalla. Subir a 3.6+ implicaría cambiar lo que `/status` responde a HesOne.
 - Versión de Traefik (v2 o v3), por si se usa el middleware de IP.
 
 ## Despliegue y prueba

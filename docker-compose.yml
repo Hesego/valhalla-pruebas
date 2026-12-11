@@ -2,11 +2,13 @@ version: "3.7"
 
 # Stack de Portainer (Docker Swarm) del servidor de rutas de HesOne (Valhalla) · Hesego Ingeniería S.A.S.
 # Variables en Portainer: VALHALLA_BASIC_AUTH (obligatoria), VALHALLA_IMAGE y VALHALLA_FORCE_REBUILD (opcionales).
+# VALHALLA_IMAGE: la imagen propia de Docker Hub (<namespace>/valhalla:3.5.1). Por defecto, la del proveedor:
+# la oficial ghcr.io/valhalla/valhalla-scripted no publica la 3.5.1 (empieza en la 3.6.0).
 
 services:
 
   rutas-valhalla:
-    image: ${VALHALLA_IMAGE:-ghcr.io/valhalla/valhalla-scripted:3.5.1}
+    image: ${VALHALLA_IMAGE:-ghcr.io/gis-ops/docker-valhalla/valhalla:3.5.1}
 
     volumes:
       - /etc/timezone:/etc/timezone:ro

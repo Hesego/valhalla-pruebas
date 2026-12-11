@@ -17,6 +17,8 @@ autenticación básica. **El puerto 8002 no se publica**: el motor no tiene aute
 
 ```
 docker-compose.yml            Stack de Swarm (el que se despliega en Portainer)
+Dockerfile                    Imagen propia: capa delgada sobre Valhalla 3.5.1
+.github/workflows/docker-publish.yml  Construye y publica la imagen en Docker Hub
 scripts/verificar.sh          Prueba /status y una matriz 2×2 en Cali
 docs/montar.md                Guía original del proveedor (Docker Compose + Caddy)
 docs/docker-compose.original.yml  Compose original del proveedor (no apto para Swarm)
@@ -30,9 +32,7 @@ docs/file_hashes.txt          sha256 del pbf usado por el proveedor (5-sep-2026)
 - `docker node ls`: confirmar el nodo manager donde quedará el volumen `rutas_valhalla_data`.
 - `free -h` y `df -h`: unos **3 GB de RAM libres** para construir el mapa y unos **3 GB de disco**.
 - Que `rutas.devops.hesegoingenieria.com` resuelva a la VM.
-- Que exista la imagen `ghcr.io/valhalla/valhalla-scripted:3.5.1`
-  (`docker pull ghcr.io/valhalla/valhalla-scripted:3.5.1`). Si no existe, usar
-  `ghcr.io/gis-ops/docker-valhalla/valhalla:3.5.1` (la del proveedor) en `VALHALLA_IMAGE`.
+- Que la imagen propia ya esté publicada en Docker Hub (ver «Imagen en Docker Hub»).
 - Versión de Traefik (v2 o v3), si se va a usar el filtro por IP.
 
 ## Despliegue en Portainer
@@ -49,7 +49,7 @@ docs/file_hashes.txt          sha256 del pbf usado por el proveedor (5-sep-2026)
 | Variable | Obligatoria | Valor |
 |---|---|---|
 | `VALHALLA_BASIC_AUTH` | Sí | `usuario:hash-bcrypt` |
-| `VALHALLA_IMAGE` | No | Por defecto `ghcr.io/valhalla/valhalla-scripted:3.5.1` |
+| `VALHALLA_IMAGE` | No | Recomendado: `<namespace>/valhalla:3.5.1` (Docker Hub). Por defecto `ghcr.io/gis-ops/docker-valhalla/valhalla:3.5.1` |
 | `VALHALLA_FORCE_REBUILD` | No | `False` (por defecto). `True` solo para reconstruir el mapa |
 
 El hash se genera en la VM:
@@ -72,6 +72,28 @@ middleware `rutas-valhalla-ip` (en Traefik v2 el middleware se llama `ipwhitelis
 ```
 traefik.http.routers.rutas-valhalla.middlewares=rutas-valhalla-ip,rutas-valhalla-auth
 ```
+
+## Imagen en Docker Hub
+
+`Dockerfile` es una capa delgada sobre `ghcr.io/gis-ops/docker-valhalla/valhalla:3.5.1`
+(la imagen del proveedor): solo agrega etiquetas y los valores por defecto del mapa de
+Colombia. La imagen oficial `ghcr.io/valhalla/valhalla-scripted` no sirve para esta versión:
+publica desde la 3.6.0 en adelante.
+
+El workflow `.github/workflows/docker-publish.yml` la construye y publica como
+`<namespace>/valhalla` con las etiquetas `3.5.1`, `latest` y `sha-<commit>`. Corre al hacer push
+a `main` cuando cambian el `Dockerfile` o el workflow, y a mano desde **Actions → Publicar
+imagen en Docker Hub → Run workflow**.
+
+Requiere en GitHub (Settings → Secrets and variables → Actions):
+
+- Secrets `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` (token de acceso de Docker Hub con permiso
+  de escritura).
+- Variable `DOCKERHUB_NAMESPACE` (opcional): usuario u organización de Docker Hub; si falta, se
+  usa `DOCKERHUB_USERNAME`.
+
+Si el repositorio de Docker Hub queda privado, el Swarm debe poder autenticarse: registrar
+Docker Hub en Portainer (**Registries**) antes de desplegar.
 
 ## Verificación
 
