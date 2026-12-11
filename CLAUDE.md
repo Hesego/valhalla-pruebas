@@ -130,9 +130,9 @@ restringido a `Host(rutas.devops.hesegoingenieria.com)` y a las tres rutas, con 
 
 ## Despliegue y prueba
 
-1. Portainer → Stacks → Add stack → nombre `rutas` → pegar el compose (o elegir Repository
+1. Portainer → Stacks → Add stack → nombre `valhalla` → pegar el compose (o elegir Repository
    apuntando a este repo) → definir las variables → Deploy.
-2. Logs: Services → `rutas_rutas-valhalla`. El primer arranque descarga 330 MB y construye
+2. Logs: Services → `valhalla_rutas-valhalla`. El primer arranque descarga 330 MB y construye
    los tiles en unos 12 minutos. Termina con "Routing tiles exist and no need to rebuild" o
    con el servidor escuchando en 8002.
 3. Prueba **desde el servidor de HesOne**, no desde la VM:
